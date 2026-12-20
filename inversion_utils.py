@@ -240,3 +240,30 @@ def forward_wavelet_fn(wavelet_mat, image, cond_image, window, seis_min, seis_ma
                        imp_min, imp_max):
     predicted = wavelet_forward(wavelet_mat, image, window, seis_min, seis_max, imp_min, imp_max)
     return torch.linalg.norm(predicted - cond_image) ** 2
+
+
+def build_wavelet_matrix(wavelet_mat, window, width):
+    """Write the blockwise convolution of wavelet_forward as one matrix W, so that seismic = reflectivity @ W.
+
+    Row t of W is the response to a unit reflectivity at time sample t. Building W once makes each later
+    forward-modeling call a single matrix product. All traces must share one set of time-varying wavelets.
+    """
+    lateral_blocks, time_blocks, length = wavelet_mat.shape
+    step = window[1]
+    if lateral_blocks != 1 or time_blocks != -(-width // step):
+        raise ValueError("The wavelet blocks do not match the section size.")
+    impulses = torch.eye(time_blocks * step, device=wavelet_mat.device)[:width]
+    blocks = F.pad(impulses.reshape(width, time_blocks, step), (length, length)).double()
+    blocks = F.conv1d(blocks, wavelet_mat[0][:, None].double(), groups=time_blocks)
+    half = length // 2 + 1
+    response = torch.zeros(width, time_blocks * step + 2 * half, device=wavelet_mat.device, dtype=torch.float64)
+    for i in range(time_blocks):
+        response[:, i * step:i * step + blocks.shape[-1]] += blocks[:, i]
+    return response[:, half:half + width].float()
+
+
+def matrix_forward_wavelet_fn(wavelet_mat, image, cond_image, seis_min, seis_max, imp_min, imp_max):
+    """Same seismic misfit as forward_wavelet_fn; here wavelet_mat is the matrix from build_wavelet_matrix."""
+    impedance = (image * 0.5 + 0.5) * (imp_max - imp_min) + imp_min
+    predicted = imp2ref_torch(impedance, dim=-1) @ wavelet_mat / torch.maximum(seis_min.abs(), seis_max.abs())
+    return torch.linalg.norm(predicted - cond_image) ** 2
