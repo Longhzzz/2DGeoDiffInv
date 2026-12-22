@@ -129,6 +129,12 @@ These notebooks optimize the physical fitting and regularization objectives with
 | [inference_noise.ipynb](inference_noise.ipynb) | Compares inversions at 30/20/10/5 dB SNR with the dominant frequency fixed at 25 Hz. |
 | [inference_frequency.ipynb](inference_frequency.ipynb) | Compares inversions at 15/25/40/60 Hz with SNR fixed at 20 dB. |
 
+#### Field data
+
+| Notebook | Role |
+|---|---|
+| [inference_field_traditional.ipynb](inference_field_traditional.ipynb) | Code and settings of the field data test: traditional inversion with diffusion, TV, or Tikhonov regularization, selected by `method`. The field data and outputs are not included; the notebook lists the input files needed to run it on another profile. |
+
 ## Training
 
 Use Python 3.10 and install a CUDA-enabled PyTorch build suitable for your GPU. From the repository root, install the shared inference and training dependencies:
@@ -224,6 +230,7 @@ Choose the notebook for the desired experiment:
 | Conditional denoising VAE | `inference_testset_vae.ipynb` |
 | Noise sensitivity | `inference_noise.ipynb` |
 | Dominant-frequency sensitivity | `inference_frequency.ipynb` |
+| Field data (code only) | `inference_field_traditional.ipynb` |
 
 Braces denote separate files. Each ordinary inference notebook processes one profile selected by `data_dir`. For the main article test profile, use:
 

@@ -4,6 +4,7 @@ __pycache__/
 .DS_Store
 ._*
 results/
+data/field/
 *.log
 *.out
 .venv/
